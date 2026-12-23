@@ -11,6 +11,8 @@ export const teamProfile = {
   mc: "1491592",
   dot: "3982601",
   template: 6,
+  vehicle: "truck",
+  artVehicle: "sprinter",
   logo: "auto",
   logoUrl: "",
   logoGifUrls: {},

@@ -28,7 +28,7 @@ export function inkOn(color) {
 }
 
 export function appearance(p) {
-  const [, accent, background] = designs[p.template];
+  const [, accent, background, , defaultRadius, nameSize] = designs[p.template];
   const bg = hex(p.background, background);
   const ac = hex(p.accent, accent);
   const dark = inkOn(bg) === "#ffffff";
@@ -69,8 +69,18 @@ export function appearance(p) {
     Courier: "'Courier New',monospace",
   }[p.font];
   const type = font || "Arial,sans-serif";
-  const radius = [0, 8, 20].includes(p.radius)
-    ? p.radius
-    : [13, 13, 13, 3, 13, 3, 4, 10, 2, 16, 6, 12, 14][p.template];
-  return { ac, bg, dark, txt, muted, body, rule, accentText, radius, type };
+  const radius = [0, 8, 20].includes(p.radius) ? p.radius : defaultRadius;
+  return {
+    ac,
+    bg,
+    dark,
+    txt,
+    muted,
+    body,
+    rule,
+    accentText,
+    radius,
+    type,
+    nameSize,
+  };
 }

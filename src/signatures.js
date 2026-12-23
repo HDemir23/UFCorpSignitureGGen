@@ -1,15 +1,20 @@
-import { contactMark, contactSet } from "./contact-icons.js";
+import { contactMark, contactSet, hostedIcon, isImageSet } from "./contact-icons.js";
+import { iconKey } from "./icon-sets.js";
 import { assets } from "./assets.js";
-import { featured, greeting } from "./designs.js";
+import { backdrops, featured, greeting } from "./designs.js";
 import { collectionLayout } from "./collection.js";
 import { appearance, inkOn } from "./appearance.js";
 import {
   safeURL,
   imageURL,
   sceneURL,
+  sceneKey,
+  usesArtwork,
+  backdropURL,
   logoGifs,
   logoKey,
   hostedLogo,
+  vehicleAsset,
 } from "./scenes.js";
 
 const esc = (s) =>
@@ -76,10 +81,11 @@ function signature(profile, local = false, thumb = false, media = {}) {
   const still = local && (thumb || media.reduced);
   function logoSource() {
     if (!animatedLogo) return src(logo);
-    if (still) return src(logo + "Still");
+    const key = vehicleAsset(p, logo);
+    if (still) return src(key + "Still");
     if (media.logo?.startsWith("data:image/gif;base64,")) return media.logo;
-    if (local && !p.logoGifUrls?.[logo]) return src(logo);
-    return esc(hostedLogo(p)) || src(local ? logo : "official");
+    if (local && !p.logoGifUrls?.[key]) return src(key);
+    return esc(hostedLogo(p)) || src(local ? key : "official");
   }
   const logoSrc = logoSource();
   const hasLogo =
@@ -131,26 +137,55 @@ function signature(profile, local = false, thumb = false, media = {}) {
       '">'
     );
   }
-  const face = p.font === "auto" && [8, 11].includes(d) ? "Georgia,serif" : f;
-  const nameStyle = p.nameStyle === "auto" && d === 6 ? "racing" : p.nameStyle;
+  const face =
+    p.font === "auto" && [8, 11, 14, 16, 20, 21, 23, 26, 27].includes(d)
+      ? "Georgia,serif"
+      : f;
+  const nameStyle =
+    p.nameStyle === "auto"
+      ? {
+          6: "racing",
+          13: "upper",
+          14: "italic",
+          19: "racing",
+          20: "italic",
+          22: "racing",
+          23: "italic",
+          24: "upper",
+          25: "upper",
+          27: "italic",
+          28: "racing",
+        }[d]
+      : p.nameStyle;
   const uppercase = ["upper", "racing"].includes(nameStyle);
   const slanted = ["italic", "racing"].includes(nameStyle);
-  const nameSize = size(
-    mob
-      ? d >= 6
-        ? 24
-        : 22
-      : [28, 28, 28, 24, 28, 28, 35, 30, 36, 32, 32, 33, 32][d],
-  );
+  let nameSize = size(mob ? (d >= 6 ? 24 : 22) : colors.nameSize);
+  // Keep a long surname in the clear part of the landscape.
+  if (backdrops[d]) {
+    const longest = Math.max(
+      1,
+      ...p.name.split(/[\s-]/).map((word) => word.length),
+    );
+    const room = { 25: 335, 26: 204, 27: 204, 28: 195 }[d] * (mob ? 0.51 : 1);
+    const fit =
+      room / (uppercase ? 0.74 : 0.6) / Math.max(longest, p.name.length / 3);
+    nameSize = Math.min(nameSize, Math.max(mob ? 16 : 23, Math.floor(fit)));
+  }
   const name = p.name
     ? '<span style="font-family:' +
       face +
       ";font-size:" +
       nameSize +
       "px;line-height:1.18;font-weight:" +
-      (d === 8 ? "normal" : "bold") +
+      ([8, 14].includes(d) ? "normal" : "bold") +
       ";letter-spacing:-0.7px;color:" +
-      (d === 10 ? inkOn(ac) : [2, 5, 11].includes(d) ? accentText : txt) +
+      (backdrops[d]
+        ? "inherit"
+        : d === 10 || d === 22
+          ? inkOn(ac)
+          : [2, 5, 11, 14, 20, 23].includes(d)
+            ? accentText
+            : txt) +
       ";" +
       (uppercase ? "text-transform:uppercase;" : "") +
       (slanted ? "font-style:italic;" : "") +
@@ -220,7 +255,14 @@ function signature(profile, local = false, thumb = false, media = {}) {
       return (
         '<a href="' + esc(url) + '" style="color:' + body + '">' + text + "</a>"
       );
-    const image = contactMark(set, k, colors, set === "icons" ? src(k) : "", d);
+    let iconSrc = "";
+    if (isImageSet(set)) {
+      const embedded = media.icons?.[k];
+      if (local) iconSrc = src(iconKey(set, k));
+      else if (embedded?.startsWith("data:image/png;base64,")) iconSrc = esc(embedded);
+      else iconSrc = esc(hostedIcon(p, k));
+    }
+    const image = contactMark(set, k, colors, iconSrc, d);
     const inner = thumb
       ? text
       : '<a href="' +
@@ -385,12 +427,31 @@ function signature(profile, local = false, thumb = false, media = {}) {
         esc(p.actionLabel) +
         "</a>";
   }
+  // The illustrated cards position the scene inside the signature.
+  // Other banners wrap the finished card. Keep embedded GIFs off the clipboard.
+  const illustrated = usesArtwork(p);
+  const bannerStill = vehicleAsset(p, sceneKey(p)) + "Still";
+  const banner =
+    still && assets[bannerStill]
+      ? src(bannerStill)
+      : media.banner?.startsWith("data:image/gif;base64,")
+        ? media.banner
+        : sceneURL(p, local);
   let inside,
     framing = "",
     padding = "23px";
   if (featured.includes(d)) {
     ({ inside, padding } = collectionLayout(p, {
       ...colors,
+      backdrop: media.backdrop?.startsWith("data:image/jpeg;base64,")
+        ? media.backdrop
+        : backdropURL(p, local),
+      artwork:
+        illustrated && banner
+          ? '<img alt="" src="' +
+            esc(banner) +
+            '" width="100%" style="display:block;width:100%;height:auto;border:0">'
+          : "",
       button,
       name,
       company: esc(p.company),
@@ -399,6 +460,8 @@ function signature(profile, local = false, thumb = false, media = {}) {
       initials,
       picture,
       contacts,
+      phones: numbers ? contactTable(numbers) : "",
+      locations: other ? contactTable(other) : "",
       stacked: numbers || other ? contactTable(numbers + other) : "",
       creds,
       table,
@@ -535,14 +598,7 @@ function signature(profile, local = false, thumb = false, media = {}) {
         esc(p.signoff) +
         "</div>"
       : "";
-  // Inline GIFs are only used in downloaded HTML. Clipboard HTML uses HTTPS.
-  const banner =
-    still && assets[p.banner + "Still"]
-      ? src(p.banner + "Still")
-      : media.banner?.startsWith("data:image/gif;base64,")
-        ? media.banner
-        : sceneURL(p, local);
-  if (!banner || thumb) return closing + card;
+  if (!banner || thumb || illustrated) return closing + card;
   const top = p.bannerPosition === "top";
   const strip = row(
     '<img alt="" src="' +

@@ -36,11 +36,30 @@ Terminaldeki yerel adresi aç. Vite varsayılan olarak http://localhost:5173 adr
 
 ## Gmail ve ekip kullanımı
 
-**Yeni** filtresi Noel Postası, Yeni Yıl, Apex, Waybill, Lakeshore, Signal ve Atlas şablonlarını gösterir. Yeni profiller Apex ile açılır. **Tasarım** sekmesinde her şablon için ayrı bir vurgu ve arka plan rengi seçebilirsin. Yazı, köşe, logo, iletişim satırları ve bağlantı düğmesi tercihleri profilin tüm şablonlarına uygulanır.
+[16 yeni imzayı galeride aç](output/road-editions.html) veya [Sprinter paketini indir](output/United-Fleet-Sprinter-Art.zip). ZIP’i açtıktan sonra `United-Fleet.html` dosyasında imzaları önizleyebilirsin. `Posters` klasöründe dört yüksek çözünürlüklü arka plan, `Motion` klasöründe altı GIF ve sabit kareleri var.
+
+**Sanat** filtresi [dört Sprinter arka planını](output/playwright/sprinter-series.png) ve [altı hareketli kartpostalı](output/playwright/moving-postcards.png) gösterir. **Yeni** filtresinde bu on tasarımın yanı sıra [Convoy, Folio, Relay, Airmail, Frequency ve Manifest](output/playwright/fleet-collection.png) ile önceki koleksiyonlar bulunur. Yeni profiller Apex ile açılır.
+
+**Blacktop, Red Rock, Cloud Nine ve Afterburn** şablonlarında **Tasarım → Arka plan görseli** bölümünden JPG’yi indirip herkese açık bağlantısını girebilirsin. **İlk görseli kullan** önceki çizimi açar. Bağlantılar her sürüm için ayrı kaydedilir. **HTML indir** yerel arka planı dosyaya gömer. Bağlantı eklenmemişse Gmail’e kopyalanan imzada düz renk görünür. Posta uygulaması arka planı kaldırırsa **PNG olarak indir** ile imzanın sabit görselini alabilirsin. PNG’de bağlantılar ve animasyonlar çalışmaz.
+
+**Nightwave, High Noon, Ukiyo, Pop Express, Pacific Club ve Northbound** kendi hareketli şeritleriyle açılır. **GIF** sekmesinde şeridi değiştirebilir, kaldırabilir veya **Şablonun çizimine dön** ile geri getirebilirsin. Her kartın seçimi ayrı tutulur.
+
+**Tasarım** sekmesinde her şablon için ayrı bir vurgu ve arka plan rengi seçebilirsin. Yazı, köşe, logo, iletişim satırları ve bağlantı düğmesi tercihleri profilin tüm şablonlarına uygulanır.
 
 **Tasarım → İletişim ikonları** bölümünden tek tıkla ofis, direkt hat, e-posta ve adres ikonlarını birlikte değiştir. Klasik, Daire, Kare, Harfler, Renkli ve Emoji setleri harici görsel kullanmaz. Simgelerin görünümü cihazın yazı tiplerine göre değişebilir.
 
-**GIF** sekmesindeki altı şerit ve üç hareketli logo, paylaşılan Google Drive dosyalarına bağlıdır. Şeridi imzanın üstüne veya altına yerleştirebilirsin. Önizleme, hazır animasyonları yerel dosyalardan gösterir. İmzayı kopyalayınca veya HTML olarak indirince görsellerin herkese açık adresleri kullanılır. Noel Postası ve Yeni Yıl şablonlarında **Tasarım** sekmesinden kutlama metnini düzenleyebilir veya silerek gizleyebilirsin. Şablonun kendi logosuna dönmek için **Şablona göre** seçeneğini kullan.
+**GIF → Tır / Sprinter** seçimi dokuz şerit ve dokuz çerçeveli logonun araç türünü değiştirir. Sanat şablonlarında GIF’ler Sprinter ile başlar. Bu seçim diğer şablonlardan ayrı kaydedilir. Özel görseller ve orijinal şirket logosu değişmez.
+
+**GIF → Orijinal logo** bölümündeki 18 animasyon şirketin tır amblemini kullanır. Tır ve Sprinter seçimi yalnızca şeridi değiştirir. **Sabit logo** düğmesiyle animasyonu kapatabilirsin. Her iki pakette de imza için 100 × 100 ve orijinal boyutta 680 × 658 piksel GIF’ler bulunur.
+
+- [İlk seriyi önizle](output/United-Fleet-Original.gif) veya [ilk paketi indir](output/United-Fleet-Original.zip). Gece sürüşü, Altın iz ve Şehir ışıkları dahil dokuz seçenek var.
+- [İkinci seriyi önizle](output/United-Fleet-Original-02.gif) veya [ikinci paketi indir](output/United-Fleet-Original-02.zip). Gün doğumu, Yağmur, Körfez köprüsü, Krom kanatlar, Yıldız geçidi, Havai fişek, Canlı rota, Balon vadisi ve Çöl yolu bu pakette.
+
+**GIF → Çerçeveli** bölümündeki yeni logoları [yan yana önizleyebilir](output/United-Fleet-Logos.gif) veya [GIF ve PNG paketini indirebilirsin](output/United-Fleet-Logos.zip). Altın defne, Otoyol, Kutup ışıkları, Pusula, Damalı bayrak ve Şehir silüeti için hem Tır hem Sprinter sürümü var. Pakette her logo için 100 × 100 piksel hareketli GIF ve 600 × 600 piksel şeffaf arka planlı PNG bulunur.
+
+Stüdyo hazır animasyonları yerel dosyalardan gösterir. İlk altı Tır şeridi ile Noel çelengi, Altın yıldız ve Mavi ritim adlı Tır logolarının Drive bağlantıları hazırdır. Yeni Neon otoyol, Dalgalar ve Pop art şeritlerini, yeni logoları ve Sprinter GIF’lerini imzayla birlikte kopyalamak için herkese açık görsel bağlantılarını ekle. Dilersen GIF’i indirip Gmail’de **Resim ekle → Yükle** ile imzana ekleyebilirsin.
+
+Noel Postası ve Yeni Yıl şablonlarında **Tasarım** sekmesinden kutlama metnini düzenleyebilir veya silerek gizleyebilirsin. Şablonun kendi logosuna dönmek için **Şablona göre** seçeneğini kullan.
 
 **Kendi GIF’ini kullanmak için** doğrudan HTTPS adresini veya Google Drive dosya bağlantısını **GIF bağlantısı** ya da **Logo GIF bağlantısı** alanına yapıştır. Drive'da dosyanın paylaşım ayarını **Bağlantıya sahip herkes → Görüntüleyici** yap. Uygulama dosya bağlantısını görsel adresine çevirir. Her animasyonun bağlantısı ayrı kaydedilir. Alanı temizleyerek hazır adrese dönebilirsin. Dosyayı silmek veya erişimi kısıtlamak, gönderilmiş imzalardaki görselin yüklenmesini engelleyebilir.
 

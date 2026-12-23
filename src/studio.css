@@ -464,6 +464,7 @@ h1 {
   color: var(--gray);
 }
 .shelf {
+  flex-wrap: wrap;
   gap: 10px;
   margin: 27px 0 16px;
 }
@@ -1027,11 +1028,21 @@ dialog h2 {
   line-height: 48px;
 }
 #actionFields input,
+#posterUrl,
 #bannerUrl {
   margin-top: 7px;
 }
+#posterFields .opt {
+  margin: 0 0 15px;
+}
+#artVehicleHint {
+  margin: -10px 0 20px;
+}
 .hint:empty {
   display: none;
+}
+#vehicles {
+  margin: 0 0 21px;
 }
 #scenes {
   display: grid;
@@ -1084,20 +1095,28 @@ dialog h2 {
   width: 100%;
 }
 #localGuide p,
+#iconNotice,
+#posterNotice,
 #gifNotice {
   font-size: 0.82rem;
   line-height: 1.55;
   color: #535a71;
 }
+#iconNotice,
+#posterNotice,
 #gifNotice {
   padding: 9px 12px;
   border-top: 1px solid var(--line);
   text-align: center;
 }
+#iconMessage,
+#posterMessage,
 #gifMessage {
   display: block;
   margin-bottom: 3px;
 }
+#iconNotice .link,
+#posterNotice .link,
 #gifNotice .link {
   font-size: inherit;
   margin: 0 6px;
@@ -1202,6 +1221,10 @@ dialog h2 {
     transition: none;
   }
 }
+#originalNote {
+  color: var(--gray);
+  margin-bottom: 0;
+}
 #animatedLogos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1284,6 +1307,29 @@ dialog h2 {
     margin-left: 0;
   }
 }
+#editIconLinks,
+#addIconLinks {
+  min-height: 26px;
+}
+#iconLinks .line {
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+#iconLinks label,
+#iconLinks a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+}
+#iconLinks a {
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+#iconLinks a:hover {
+  text-decoration: underline;
+}
 #contactStyles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1338,7 +1384,13 @@ dialog h2 {
   letter-spacing: 0 !important;
 }
 @media (max-width: 790px) {
-  #contactStyles button {
+  #contactStyles button,
+  #editIconLinks,
+  #iconLinks a,
+  #addIconLinks {
     min-height: 44px;
+  }
+  #iconLinks input {
+    font-size: 16px;
   }
 }

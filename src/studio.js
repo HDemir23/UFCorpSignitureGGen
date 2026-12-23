@@ -1,17 +1,34 @@
-import { contactMark, contactSets } from "./contact-icons.js";
+import { contactMark, contactSets, contactSet, isImageSet, localIcons } from "./contact-icons.js";
+import { contactFields, iconKey, pngSets } from "./icon-sets.js";
 import { icon } from "./icons.js";
 import { assets } from "./assets.js";
-import { designs, featured, holidays, greeting } from "./designs.js";
+import {
+  artCollection,
+  artScenes,
+  backdrops,
+  designs,
+  featured,
+  holidays,
+  greeting,
+} from "./designs.js";
+import { embeddedImage, posterPNG } from "./poster-download.js";
 import { appearance, contrast } from "./appearance.js";
 import {
   scenes,
+  sceneKey,
+  usesArtwork,
+  backdropKey,
+  backdropURL,
   sceneURL,
   imageURL,
   localScene,
   logoGifs,
+  originalLogoGifs,
   logoKey,
   hostedLogo,
   localLogo,
+  vehicleAsset,
+  vehicleField,
 } from "./scenes.js";
 import { teamProfile } from "./profile.js";
 import { personal } from "./personal.js";
@@ -23,8 +40,7 @@ const teamMode = import.meta.env.MODE === "team";
 if (teamMode) {
   for (const [key, asset] of Object.entries(assets)) {
     if (
-      Object.hasOwn(scenes, key) ||
-      Object.hasOwn(logoGifs, key) ||
+      (key !== "winter" && asset[0].startsWith("data:image/gif;")) ||
       !asset[0].startsWith("data:")
     )
       continue;
@@ -183,8 +199,21 @@ $("defaultGreeting").onclick = () => {
   $("greeting").value = greeting(p);
   refresh();
 };
+$("vehicles").onclick = (event) => {
+  const selected = event.target.closest("button[data-vehicle]");
+  const field = vehicleField(p);
+  if (!selected || p[field] === selected.dataset.vehicle) return;
+  p[field] = selected.dataset.vehicle;
+  $("compact").checked = false;
+  const series = $("logoSeries").querySelector('[aria-pressed="true"]');
+  options(series.dataset.series);
+  refresh();
+};
 function logoThumbnail(key) {
-  const resolved = key === "auto" ? logoKey({ ...p, logo: "auto" }) : key;
+  const resolved = vehicleAsset(
+    p,
+    key === "auto" ? logoKey({ ...p, logo: "auto" }) : key,
+  );
   return assets[resolved + "Still"]?.[0] || assets[resolved][0];
 }
 $("animatedLogos").innerHTML = Object.entries(logoGifs)
@@ -192,13 +221,26 @@ $("animatedLogos").innerHTML = Object.entries(logoGifs)
     ([key, name]) =>
       '<button class="logo" data-animation="' +
       key +
-      '"><img alt="" src="' +
-      logoThumbnail(key) +
-      '">' +
+      '"><img alt="">' +
       name +
       "</button>",
   )
   .join("");
+function logoSeries(key) {
+  return Object.hasOwn(originalLogoGifs, key) ? "original" : "vehicle";
+}
+function showLogoSeries(series) {
+  for (const button of $("logoSeries").children)
+    pressed(button, button.dataset.series === series);
+  for (const button of $("animatedLogos").children)
+    button.hidden = logoSeries(button.dataset.animation) !== series;
+  $("originalNote").hidden = series !== "original";
+  const selected = logoKey(p);
+  $("logoGifFields").hidden =
+    !Object.hasOwn(logoGifs, selected) || logoSeries(selected) !== series;
+}
+for (const button of $("logoSeries").children)
+  button.onclick = () => showLogoSeries(button.dataset.series);
 function chooseLogo(logo) {
   $("compact").checked = false;
   p.logo = logo;
@@ -210,17 +252,24 @@ $("animatedLogos")
   .forEach((el) => (el.onclick = () => chooseLogo(el.dataset.animation)));
 $("staticLogo").onclick = () => chooseLogo("official");
 $("logoGifUrl").oninput = (e) => {
-  p.logoGifUrls = { ...p.logoGifUrls, [logoKey(p)]: e.target.value.trim() };
+  p.logoGifUrls = {
+    ...p.logoGifUrls,
+    [vehicleAsset(p, logoKey(p))]: e.target.value.trim(),
+  };
   refresh();
 };
-function logoOptions() {
-  const key = logoKey(p);
-  const animated = Object.hasOwn(logoGifs, key);
-  $("logoGifFields").hidden = !animated;
+function logoOptions(series) {
+  const logo = logoKey(p);
+  const key = vehicleAsset(p, logo);
+  const animated = Object.hasOwn(logoGifs, logo);
+  showLogoSeries(series ?? logoSeries(logo));
   $("staticLogo").hidden = !animated && key !== "winter";
   $("animatedLogos")
     .querySelectorAll("button")
-    .forEach((el) => pressed(el, el.dataset.animation === key));
+    .forEach((el) => {
+      pressed(el, el.dataset.animation === logo);
+      el.querySelector("img").src = logoThumbnail(el.dataset.animation);
+    });
   if (animated) {
     $("saveLogo").href = assets[key][0];
     $("saveLogo").download = "United-Fleet-" + key + ".gif";
@@ -242,9 +291,7 @@ $("scenes").innerHTML = Object.entries(sceneList)
       '<button data-scene="' +
       key +
       '">' +
-      (key === "custom"
-        ? icon("link")
-        : '<img alt="" src="' + assets[key + "Still"][0] + '">') +
+      (key === "custom" ? icon("link") : '<img alt="">') +
       "<span>" +
       label +
       "</span><i>" +
@@ -254,7 +301,9 @@ $("scenes").innerHTML = Object.entries(sceneList)
   .join("");
 function chooseScene(key) {
   $("compact").checked = false;
-  p.banner = key;
+  if (artScenes[p.template]) {
+    p.artBanners = { ...p.artBanners, [p.template]: key };
+  } else p.banner = key;
   sceneOptions();
   refresh();
   if (key === "custom") $("bannerUrl").focus();
@@ -263,15 +312,20 @@ $("scenes")
   .querySelectorAll("button")
   .forEach((el) => (el.onclick = () => chooseScene(el.dataset.scene)));
 $("clearScene").onclick = () => chooseScene("none");
+$("defaultScene").onclick = () => chooseScene("");
 $("getLogo").onclick = () => $("saveLogo").click();
 $("getBanner").onclick = () => $("saveScene").click();
 $("addSceneLink").onclick = () => {
   tab("gif");
+  if (localLogo(p)) showLogoSeries(logoSeries(logoKey(p)));
   $(localLogo(p) ? "logoGifUrl" : "bannerUrl").focus();
 };
 function sceneOptions() {
-  const key = p.banner;
-  const builtin = Object.hasOwn(scenes, key);
+  const scene = sceneKey(p);
+  const key = vehicleAsset(p, scene);
+  const builtin = Object.hasOwn(scenes, scene);
+  $("defaultScene").hidden = !artScenes[p.template] || usesArtwork(p);
+  $("positions").hidden = usesArtwork(p);
   $("sceneFields").hidden = key === "none";
   $("clearScene").hidden = key === "none";
   $("localGuide").hidden = !builtin;
@@ -283,11 +337,38 @@ function sceneOptions() {
   }
   $("scenes")
     .querySelectorAll("button")
-    .forEach((el) => pressed(el, el.dataset.scene === key));
+    .forEach((el) => {
+      pressed(el, el.dataset.scene === scene);
+      const img = el.querySelector("img");
+      if (img) img.src = assets[vehicleAsset(p, el.dataset.scene) + "Still"][0];
+    });
 }
 $("bannerUrl").oninput = (e) => {
-  p.bannerUrls = { ...p.bannerUrls, [p.banner]: e.target.value.trim() };
+  p.bannerUrls = {
+    ...p.bannerUrls,
+    [vehicleAsset(p, sceneKey(p))]: e.target.value.trim(),
+  };
   refresh();
+};
+$("originalPoster").onchange = (e) => {
+  p.originalPosters = {
+    ...p.originalPosters,
+    [backdrops[p.template]]: e.target.checked,
+  };
+  $("compact").checked = false;
+  options();
+  refresh();
+};
+$("posterUrl").oninput = (e) => {
+  p.backdropUrls = {
+    ...p.backdropUrls,
+    [backdropKey(p)]: e.target.value.trim(),
+  };
+  refresh();
+};
+$("linkPoster").onclick = () => {
+  tab("style");
+  $("posterUrl").focus();
 };
 for (const key of ["font", "nameStyle", "actionLabel", "actionUrl"]) {
   $(key).oninput = (e) => {
@@ -310,6 +391,18 @@ const defaultAccents = [
   "#dd5377",
   "#34445e",
 ];
+function showIconGroup(group) {
+  for (const button of $("iconGroups").children)
+    pressed(button, button.dataset.group === group);
+  for (const button of $("contactStyles").children) {
+    const set = button.dataset.set;
+    button.hidden = !["auto", "plain"].includes(set) &&
+      Object.hasOwn(pngSets, set) !== (group === "png");
+  }
+}
+for (const button of $("iconGroups").children)
+  button.onclick = () => showIconGroup(button.dataset.group);
+
 function renderContactSets() {
   const theme = appearance(p);
   $("contactStyles").innerHTML = Object.entries(contactSets)
@@ -319,9 +412,9 @@ function renderContactSets() {
         : '<span class="set-sample" aria-hidden="true" style="background-color:' +
           theme.bg +
           '">' +
-          ["office", "direct", "mail", "address"]
+          Object.keys(contactFields)
             .map((field) =>
-              contactMark(key, field, theme, assets[field][0], p.template),
+              contactMark(key, field, theme, assets[iconKey(key, field)]?.[0], p.template),
             )
             .join("") +
           "</span>";
@@ -337,6 +430,10 @@ function renderContactSets() {
       );
     })
     .join("");
+  showIconGroup(
+    Object.hasOwn(pngSets, p.contactStyle) || ["auto", "plain"].includes(p.contactStyle)
+      ? "png" : "basic",
+  );
 }
 $("contactStyles").onclick = (event) => {
   const selected = event.target.closest("button[data-set]");
@@ -347,9 +444,58 @@ $("contactStyles").onclick = (event) => {
   for (const btn of $("contactStyles").children) pressed(btn, btn === selected);
   refresh();
 };
-function options() {
-  logoOptions();
+$("editIconLinks").onclick = $("addIconLinks").onclick = () => {
+  const set = contactSet(p);
+  const rows = Object.entries(contactFields).map(([field, label]) => {
+    const key = iconKey(set, field);
+    const name = key + ".png";
+    return `<div><div class="line">
+      <label for="url-${field}"><img alt="" src="${assets[key][0]}" width="23" height="23">${label}</label>
+      <a class="link" href="${assets[key][0]}" download="${name}" aria-label="${name} indir">${icon("download", 14)}${name}</a>
+      </div><input id="url-${field}" data-key="${key}" type="url" maxlength="1200" placeholder="${gifPlaceholder(key)}" value="${esc(p.iconUrls?.[key])}">
+      </div>`;
+  }).join("");
+  modal(
+    contactSets[set] + " · İkon bağlantıları",
+    `<p>Drive’da her PNG’yi bağlantıya sahip herkesin görebileceği şekilde paylaş. Her dosyanın bağlantısını kendi alanına yapıştır.</p>
+    <form id="iconLinks" class="fields" novalidate>${rows}
+      <div class="hint" id="iconError" role="alert"></div>
+      <button class="primary">Bağlantıları kaydet</button>
+    </form>`,
+  );
+  $("iconLinks").onsubmit = (e) => {
+    e.preventDefault();
+    const urls = { ...p.iconUrls };
+    for (const input of e.currentTarget.querySelectorAll("input")) {
+      const url = input.value.trim();
+      if (url && !imageURL(url)) {
+        $("iconError").textContent = "Drive dosya bağlantısı veya HTTPS görsel adresi gir. Klasör bağlantıları kullanılamaz.";
+        input.setAttribute("aria-invalid", "true");
+        input.setAttribute("aria-describedby", "iconError");
+        input.focus();
+        return;
+      }
+      urls[input.dataset.key] = url;
+    }
+    p.iconUrls = urls;
+    $("dialog").close();
+    refresh();
+  };
+};
+function options(series) {
+  for (const button of $("vehicles").children)
+    pressed(button, button.dataset.vehicle === p[vehicleField(p)]);
+  $("artVehicleHint").hidden = !artCollection.includes(p.template);
+  logoOptions(series);
   $("holidayFields").hidden = !holidays[p.template];
+  const poster = backdropKey(p);
+  $("posterFields").hidden = !poster;
+  if (poster) {
+    $("originalPoster").checked = poster === backdrops[p.template];
+    $("posterUrl").value = p.backdropUrls?.[poster] || "";
+    $("savePoster").href = assets[poster][0];
+    $("savePoster").download = "United-Fleet-" + poster + ".jpg";
+  }
   $("greeting").value = greeting(p);
   const logos = {
     auto: "Şablona göre",
@@ -584,10 +730,9 @@ function gallery() {
   ];
   order.forEach((i) => {
     const [name, , , dark] = designs[i];
-    if (
-      filter === 3 ? !featured.includes(i) : filter && dark !== (filter === 2)
-    )
-      return;
+    if (filter === 4 && !artCollection.includes(i)) return;
+    if (filter === 3 && !featured.includes(i)) return;
+    if ((filter === 1 && dark) || (filter === 2 && !dark)) return;
     const el = document.createElement("button");
     el.className = "tile";
     el.dataset.template = i;
@@ -595,11 +740,13 @@ function gallery() {
     el.innerHTML =
       '<div class="thumb" inert aria-hidden="true"><div class="fit"></div></div><div class="caption">' +
       name +
-      (featured.includes(i)
-        ? '<span class="new">Yeni</span>'
-        : i === 2
-          ? '<span class="gif">GIF</span>'
-          : "") +
+      (artCollection.includes(i)
+        ? '<span class="new">Sanat</span>'
+        : featured.includes(i)
+          ? '<span class="new">Yeni</span>'
+          : i === 2
+            ? '<span class="gif">GIF</span>'
+            : "") +
       "<i></i></div>";
     $("gallery").append(el);
     el.onclick = () => {
@@ -660,20 +807,40 @@ function refresh() {
   $("actionError").textContent = badAction
     ? "Düğme metnini ve HTTPS bağlantısını gir."
     : "";
+  const scene = sceneKey(p);
   const badScene =
-    p.banner !== "none" &&
-    (p.banner === "custom" || p.bannerUrls?.[p.banner]) &&
+    scene !== "none" &&
+    (scene === "custom" || p.bannerUrls?.[vehicleAsset(p, scene)]) &&
     !sceneURL(p);
   $("bannerError").textContent = badScene
     ? "Herkese açık bir HTTPS görsel bağlantısı gir."
     : "";
   const logoLocal = localLogo(p),
     bannerLocal = localScene(p);
-  const badLogoGif = logoLocal && p.logoGifUrls?.[logoKey(p)];
+  const badLogoGif = logoLocal && p.logoGifUrls?.[vehicleAsset(p, logoKey(p))];
   $("logoGifError").textContent = badLogoGif
     ? "Herkese açık bir HTTPS görsel bağlantısı gir."
     : "";
   const compact = $("compact").checked;
+  $("editIconLinks").hidden = !isImageSet(p.contactStyle);
+  const missing = localIcons(p);
+  $("iconNotice").hidden = compact || !missing.length;
+  $("iconMessage").textContent =
+    "Gmail’e kopyalarken bağlantısı eksik " + missing.length +
+    " ikonun yerine klasik simge kullanılır.";
+  const poster = backdropKey(p);
+  const linkedPoster = backdropURL(p);
+  const badPoster = poster && p.backdropUrls?.[poster] && !linkedPoster;
+  $("posterError").textContent = badPoster
+    ? "Herkese açık bir HTTPS görsel bağlantısı gir."
+    : "";
+  $("posterNotice").hidden = compact || !poster;
+  $("posterMessage").textContent = linkedPoster
+    ? "E-posta uygulaması arka planı gizlerse PNG kullanabilirsin. PNG’de bağlantılar tıklanamaz."
+    : "Bağlantı eklemeden kopyalarsan arka plan düz renk olur. HTML ve PNG dosyaları çizimi korur.";
+  $("linkPoster").textContent = linkedPoster
+    ? "Görsel bağlantısını düzenle"
+    : "Görsel bağlantısı ekle";
   const count = gmailHTML().length;
   $("gmailLength").textContent = count.toLocaleString("tr-TR") + " / 10.000";
   $("sizeHint").textContent =
@@ -709,7 +876,10 @@ function refresh() {
   $("manualBtn").disabled =
     $("copy").disabled =
     $("download").disabled =
-      Boolean((!compact && (badLogo || badLogoGif || badScene)) || badAction);
+      Boolean(
+        (!compact && (badLogo || badLogoGif || badScene || badPoster)) ||
+        badAction,
+      );
   render($("view"), p);
   [...$("gallery").children].forEach((el) => {
     const i = Number(el.dataset.template);
@@ -899,51 +1069,64 @@ function validate(forGmail = true) {
   }
   return true;
 }
-function file(html, name) {
+function file(blob, name) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([html], { type: "text/html;charset=utf-8" }),
-  );
+  a.href = URL.createObjectURL(blob);
   a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
-async function embeddedGif(key) {
-  const src = assets[key][0];
-  if (src.startsWith("data:")) return src;
-  const response = await fetch(src);
-  if (!response.ok) throw Error("GIF unavailable");
-  const blob = await response.blob();
-  if (blob.type !== "image/gif") throw Error("Invalid GIF");
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
+const embeddedGif = (key) => embeddedImage(assets[key][0], "image/gif");
+const filename = (profile) =>
+  profile.name.trim().replace(/[^\p{L}\d]+/gu, "-") + "-signature";
+$("getPoster").onclick = async () => {
+  if (!validate(false)) return;
+  const name = filename(p);
+  $("getPoster").disabled = true;
+  try {
+    file(await posterPNG($("view").firstElementChild), name + ".png");
+  } catch {
+    toast("PNG oluşturulamadı. Yerleşik görselleri kullan veya HTML indir.");
+  } finally {
+    $("getPoster").disabled = false;
+  }
+};
 $("download").onclick = async () => {
   if (!validate(false)) return;
   const profile = { ...p };
   const media = { compact: $("compact").checked };
   try {
+    const poster = backdropKey(profile);
+    if (!media.compact) {
+      media.icons = {};
+      for (const field of localIcons(profile)) {
+        const key = iconKey(contactSet(profile), field);
+        media.icons[field] = await embeddedImage(assets[key][0], "image/png");
+      }
+    }
+    if (!media.compact && poster && !backdropURL(profile))
+      media.backdrop = await embeddedImage(assets[poster][0], "image/jpeg");
     if (!media.compact && localLogo(profile))
-      media.logo = await embeddedGif(logoKey(profile));
+      media.logo = await embeddedGif(vehicleAsset(profile, logoKey(profile)));
     if (!media.compact && localScene(profile))
-      media.banner = await embeddedGif(profile.banner);
+      media.banner = await embeddedGif(
+        vehicleAsset(profile, sceneKey(profile)),
+      );
   } catch {
-    toast("GIF indirilemedi. Bağlantını kontrol edip tekrar dene.");
+    toast("Görsel indirilemedi. Bağlantını kontrol edip tekrar dene.");
     return;
   }
-  file(
+  const html =
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
-      esc(profile.name) +
-      " – Signature</title></head><body>" +
-      signature(profile, false, false, media) +
-      "</body></html>",
-    profile.name.trim().replace(/[^\p{L}\d]+/gu, "-") + "-signature.html",
+    esc(profile.name) +
+    " – Signature</title></head><body>" +
+    signature(profile, false, false, media) +
+    "</body></html>";
+  file(
+    new Blob([html], { type: "text/html;charset=utf-8" }),
+    filename(profile) + ".html",
   );
 };
 function selectNode(el) {

@@ -10,13 +10,17 @@
     "dev": "vite",
     "build": "vite build && node scripts/build-team.js",
     "build:team": "node scripts/build-team.js",
+    "assets": "node scripts/build-assets.js",
     "preview": "vite preview",
     "test": "node --test",
     "format": "prettier --write src scripts tests index.html vite.config.js package.json",
     "check": "prettier --check src scripts tests index.html vite.config.js package.json && npm test && npm run build"
   },
   "devDependencies": {
+    "@phosphor-icons/core": "^2.1.1",
+    "@resvg/resvg-js": "^2.6.2",
     "esbuild": "^0.25.12",
+    "fflate": "^0.8.4",
     "prettier": "^3.5.3",
     "vite": "^6.4.6"
   }

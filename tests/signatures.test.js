@@ -2,9 +2,14 @@ import { readFileSync } from "node:fs";
 import { assets } from "../src/assets.js";
 import {
   scenes,
+  sceneKey,
+  usesArtwork,
+  backdropURL,
   localScene,
   localLogo,
   logoGifs,
+  originalLogoGifs,
+  vehicleLogoGifs,
   logoKey,
   imageURL,
 } from "../src/scenes.js";
@@ -12,7 +17,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { signature, safeURL } from "../src/signatures.js";
 import { teamProfile } from "../src/profile.js";
-import { collection, designs, holidays, featured } from "../src/designs.js";
+import {
+  collection,
+  designs,
+  holidays,
+  featured,
+  artCollection,
+  artScenes,
+  backdrops,
+  fleetCollection,
+} from "../src/designs.js";
 import { standalone } from "../scripts/team.js";
 import { personal } from "../src/personal.js";
 
@@ -40,7 +54,12 @@ for (const [template, [label]] of designs.entries()) {
       assert.doesNotMatch(html, /<img[^>]*src="(?!https:\/\/)/);
       assert.equal(html.match(/<a href=/g).length, 4);
       assert.doesNotMatch(
-        signature({ ...profile, logo: "none", icons: false }),
+        signature({
+          ...profile,
+          logo: "none",
+          icons: false,
+          artBanners: { [template]: "none" },
+        }),
         /<img/,
       );
       assert.doesNotMatch(
@@ -97,6 +116,7 @@ test("HTML escaping and logo validation", () => {
 test("team HTML embeds preview assets and excludes personal fields", async () => {
   const doc = await standalone();
   assert.ok(doc.includes("data:image/gif;base64,"));
+  assert.ok(doc.includes("data:image/jpeg;base64,"));
   assert.ok(!doc.includes("/src/"));
   for (const v of [personal.email, personal.direct, personal.name].filter(
     Boolean,
@@ -128,7 +148,11 @@ test("The five added templates have independent desktop and mobile layouts", () 
 });
 
 test("Customized styles, initials, button and banner export together", () => {
-  for (const template of collection) {
+  for (const template of [
+    ...collection,
+    ...fleetCollection,
+    ...artCollection,
+  ]) {
     const profile = {
       ...example,
       template,
@@ -144,6 +168,7 @@ test("Customized styles, initials, button and banner export together", () => {
       actionLabel: "Quote & <book>",
       actionUrl: "https://example.org/a?b=c&d=e",
       banner: "custom",
+      artBanners: { [template]: "custom" },
       bannerPosition: "top",
       bannerUrls: { custom: "https://example.org/art.gif?one=1&two=2" },
     };
@@ -212,10 +237,34 @@ test("Bundled strips preview offline and only hosted links enter Gmail HTML", ()
   }
 });
 
-test("All six strips and three animated logos can be copied together in any pairing", () => {
+test("All strips and animated logos can be copied together with public links", () => {
   const banners = Object.keys(scenes);
   const logos = Object.keys(logoGifs);
-  const urls = [...banners, ...logos].map((key) => assets[key][1]);
+  for (const key of [
+    "holly",
+    "orbit",
+    "pulse",
+    "village",
+    "fireworks",
+    "pacific",
+    "mesa",
+    "chicago",
+    "alpine",
+  ])
+    assert.ok(assets[key][1]);
+  const bannerUrls = Object.fromEntries(
+    banners
+      .filter((key) => !assets[key][1])
+      .map((key) => [key, "https://example.org/" + key + ".gif"]),
+  );
+  const logoGifUrls = Object.fromEntries(
+    logos
+      .filter((key) => !assets[key][1])
+      .map((key) => [key, "https://example.org/" + key + ".gif"]),
+  );
+  const urls = [...banners, ...logos].map(
+    (key) => logoGifUrls[key] || bannerUrls[key] || assets[key][1],
+  );
   assert.equal(new Set(urls).size, urls.length);
   for (const url of urls) assert.ok(url && imageURL(url) === url);
   for (const mobile of [false, true]) {
@@ -229,14 +278,18 @@ test("All six strips and three animated logos can be copied together in any pair
           logo,
           contactStyle: "outline",
         };
-        assert.equal(localScene(profile), false);
-        assert.equal(localLogo(profile), false);
-        const html = signature(profile);
+        const linked = { ...profile, logoGifUrls, bannerUrls };
+        assert.equal(localScene(linked), false);
+        assert.equal(localLogo(linked), false);
+        const html = signature(linked);
         assert.deepEqual(
           [...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map(
             (match) => match[1],
           ),
-          [assets[logo][1], assets[banner][1]],
+          [
+            logoGifUrls[logo] || assets[logo][1],
+            bannerUrls[banner] || assets[banner][1],
+          ],
         );
         assert.doesNotMatch(
           html,
@@ -246,6 +299,8 @@ test("All six strips and three animated logos can be copied together in any pair
         const preview = signature(profile, true);
         assert.ok(preview.includes('src="' + assets[logo][0] + '"'));
         assert.ok(preview.includes('src="' + assets[banner][0] + '"'));
+        if (logoGifUrls[logo])
+          assert.ok(signature(linked, true).includes(logoGifUrls[logo]));
       }
     }
   }
@@ -329,7 +384,7 @@ test("Logo animations support all cards with static Gmail and reduced-motion fal
     assert.ok(gif.length < 600000);
     const p = { ...example, logo, icons: false, banner: "village" };
     for (let template = 0; template < designs.length; template++) {
-      const variant = { ...p, template };
+      const variant = { ...p, template, artVehicle: "truck" };
       assert.ok(signature(variant, true).includes('src="' + logo + '.gif"'));
       assert.ok(signature(variant, true, true).includes(logo + "-still.png"));
       assert.ok(
@@ -439,6 +494,7 @@ test("Each contact set applies to all four links together and survives mobile ex
           mobile,
           contactStyle,
           logo: "none",
+          artBanners: { [template]: "none" },
         };
         const html = signature(profile);
         assert.equal(html.match(/<a href=/g).length, 4);
@@ -466,4 +522,207 @@ test("Each contact set applies to all four links together and survives mobile ex
       }
       assert.equal(results.size, 6);
     }
+});
+
+test("Original emblem animations keep the same truck and link with either vehicle", () => {
+  for (const logo of Object.keys(originalLogoGifs)) {
+    const url = "https://example.org/" + logo + ".gif";
+    const still = readFileSync("public/" + assets[logo + "Still"][0]);
+    assert.deepEqual(
+      [still.readUInt32BE(16), still.readUInt32BE(20)],
+      [100, 100],
+    );
+    for (const vehicle of ["truck", "sprinter"]) {
+      const p = { ...example, logo, vehicle, banner: "pacific" };
+      const prefix = vehicle === "truck" ? "" : "sprinter-";
+      const preview = signature(p, true);
+      assert.ok(preview.includes('src="' + logo + '.gif"'));
+      assert.ok(preview.includes('src="' + prefix + 'pacific.gif"'));
+      const reduced = signature(p, true, false, { reduced: true });
+      assert.ok(reduced.includes('src="' + logo + '-still.png"'));
+      const linked = { ...p, logoGifUrls: { [logo]: url } };
+      assert.equal(localLogo(linked), false);
+      assert.ok(signature(linked).includes(url));
+      assert.ok(
+        signature({ ...linked, logo: "official" }, true).includes(
+          "official.png",
+        ),
+      );
+    }
+  }
+});
+
+test("Sprinter strips and logos animate locally and never reuse truck links", () => {
+  const van = { ...example, vehicle: "sprinter", contactStyle: "symbols" };
+  for (const key of [...Object.keys(scenes), ...Object.keys(vehicleLogoGifs)]) {
+    const gif = readFileSync("public/" + assets["sprinter-" + key][0]);
+    assert.equal(gif.subarray(0, 6).toString(), "GIF89a");
+    assert.ok(gif.includes(Buffer.from("NETSCAPE2.0")));
+    assert.ok(gif.length < 600000);
+    assert.deepEqual(
+      [gif.readUInt16LE(6), gif.readUInt16LE(8)],
+      Object.hasOwn(scenes, key) ? [670, 92] : [100, 100],
+    );
+    assert.ok(
+      readFileSync("public/" + assets["sprinter-" + key + "Still"][0]).length >
+        0,
+    );
+  }
+  for (const logo of Object.keys(vehicleLogoGifs))
+    for (const banner of Object.keys(scenes)) {
+      const profile = {
+        ...van,
+        logo,
+        banner,
+        logoGifUrls: { [logo]: "https://example.org/truck-logo.gif" },
+        bannerUrls: { [banner]: "https://example.org/truck-road.gif" },
+      };
+      const preview = signature(profile, true);
+      assert.ok(preview.includes("sprinter-" + banner + ".gif"));
+      assert.ok(preview.includes("sprinter-" + logo + ".gif"));
+      const still = signature(profile, true, false, { reduced: true });
+      assert.ok(still.includes("sprinter-" + banner + "-still.png"));
+      assert.ok(still.includes("sprinter-" + logo + "-still.png"));
+      const gmail = signature(profile);
+      assert.doesNotMatch(gmail, /truck-|src="(?!https:)|blob:|data:image/);
+      if (localScene(profile)) {
+        assert.doesNotMatch(gmail, /<img alt="" src="[^"]+" width="670"/);
+        if (assets[banner][1]) assert.ok(!gmail.includes(assets[banner][1]));
+      }
+      if (localLogo(profile)) assert.ok(gmail.includes(assets.official[1]));
+    }
+});
+
+test("Vehicle choice separates Drive overrides, preserves custom media and resolves holiday logos", () => {
+  const profile = {
+    ...example,
+    vehicle: "sprinter",
+    template: 11,
+    logo: "auto",
+    banner: "village",
+    logoGifUrls: {
+      "sprinter-holly": "https://drive.google.com/file/d/vanLogo123/view",
+      holly: "https://example.org/truck-logo.gif",
+    },
+    bannerUrls: {
+      "sprinter-village": "https://drive.google.com/file/d/vanScene123/view",
+      village: "https://example.org/truck-scene.gif",
+    },
+  };
+  assert.equal(localLogo(profile), false);
+  assert.equal(localScene(profile), false);
+  for (const mobile of [true, false]) {
+    const html = signature({ ...profile, mobile });
+    assert.match(html, /vanLogo123=s0/);
+    assert.match(html, /vanScene123=s0/);
+    assert.doesNotMatch(html, /truck-|drive\.google\.com|data:image/);
+    assert.ok(html.length < 10000);
+  }
+  const truck = signature({ ...profile, vehicle: "truck" });
+  assert.match(truck, /truck-logo.gif/);
+  assert.match(truck, /truck-scene.gif/);
+  assert.equal(signature({ ...profile, vehicle: undefined }), truck);
+  const custom = signature({
+    ...profile,
+    logo: "custom",
+    logoUrl: "https://example.org/brand.png",
+    banner: "custom",
+    bannerUrls: { custom: "https://example.org/my-road.gif" },
+  });
+  assert.match(custom, /my-road.gif/);
+  assert.match(custom, /brand.png/);
+});
+
+test("Illustrations follow the vehicle and can be suppressed and restored per template", () => {
+  for (const [id, scene] of Object.entries(artScenes)) {
+    const template = Number(id);
+    const defaults = { ...example, template };
+    assert.ok(
+      signature(defaults, true).includes('src="sprinter-' + scene + '.gif"'),
+    );
+    assert.ok(signature(defaults, true).includes('src="official.png"'));
+    assert.ok(
+      signature({ ...defaults, logo: "pulse" }, true).includes(
+        'src="sprinter-pulse.gif"',
+      ),
+    );
+    for (const vehicle of ["truck", "sprinter"]) {
+      const key = (vehicle === "sprinter" ? "sprinter-" : "") + scene;
+      const p = {
+        ...example,
+        template,
+        artVehicle: vehicle,
+        banner: "chicago",
+      };
+      assert.equal(sceneKey(p), scene);
+      assert.equal(usesArtwork(p), true);
+      assert.equal(localScene(p), !assets[key][1]);
+      assert.ok(signature(p, true).includes(assets[key][0]));
+      assert.ok(signature(p, true, true).includes(assets[key + "Still"][0]));
+      assert.ok(
+        signature(p, true, false, { reduced: true }).includes(
+          assets[key + "Still"][0],
+        ),
+      );
+      assert.ok(!signature(p).includes('src="' + assets[key][0] + '"'));
+      const linked = {
+        ...p,
+        bannerUrls: { [key]: "https://example.org/scene.gif" },
+      };
+      assert.equal(signature(linked).match(/scene\.gif/g).length, 1);
+      const disabled = { ...p, artBanners: { [template]: "none" } };
+      assert.equal(usesArtwork(disabled), false);
+      assert.doesNotMatch(signature(disabled, true), /\.gif/);
+      assert.equal(sceneKey({ ...disabled, template: 6 }), "chicago");
+      assert.equal(
+        usesArtwork({ ...disabled, artBanners: { [template]: "" } }),
+        true,
+      );
+    }
+  }
+});
+
+test("Posters preserve names and links when mail hides images, and only use safe remote backgrounds on the clipboard", () => {
+  for (const [id, original] of Object.entries(backdrops)) {
+    const p = { ...example, template: Number(id) };
+    const key = "sprinter-" + original;
+    const previous = {
+      ...p,
+      originalPosters: { [original]: true },
+      backdropUrls: { [key]: "https://example.org/van.jpg" },
+    };
+    assert.equal(backdropURL(previous, true), assets[original][0]);
+    assert.doesNotMatch(signature(previous), /van\.jpg/);
+    assert.equal(
+      readFileSync("public/" + assets[key][0]).readUInt16BE(),
+      0xffd8,
+    );
+    assert.ok(
+      signature(p, true).includes('background="' + assets[key][0] + '"'),
+    );
+    assert.doesNotMatch(signature(p), / background=|blob:|data:image/);
+    const embedded = signature(p, false, false, {
+      backdrop: "data:image/jpeg;base64,abcd",
+    });
+    assert.match(embedded, /background="data:image\/jpeg;base64,abcd"/);
+    const linked = {
+      ...p,
+      backdropUrls: { [key]: "https://example.org/poster.jpg?a=b&c=d" },
+    };
+    const html = signature(linked);
+    assert.match(
+      html,
+      / background="https:\/\/example.org\/poster.jpg\?a=b&amp;c=d"/,
+    );
+    assert.match(html, /Example User/);
+    assert.equal(html.match(/<a href=/g).length, 4);
+    assert.doesNotMatch(
+      signature(linked, false, false, { compact: true }),
+      /background=|poster\.jpg/,
+    );
+    assert.equal(
+      backdropURL({ ...p, backdropUrls: { [key]: "javascript:alert(1)" } }),
+      "",
+    );
+  }
 });

@@ -14,7 +14,10 @@ export async function standalone() {
   const embedded = Object.fromEntries(
     Object.entries(assets).map(([key, [file, url]]) => {
       const ext = file.split(".").pop();
-      return [key, [dataUri(file, "image/" + ext), url]];
+      return [
+        key,
+        [dataUri(file, ext === "jpg" ? "image/jpeg" : "image/" + ext), url],
+      ];
     }),
   );
   const result = await build({
@@ -49,6 +52,8 @@ export async function standalone() {
       () =>
         "<style>/*" +
         read("public/Inter-LICENSE.txt") +
+        "\n" +
+        read("public/icons/Phosphor-LICENSE.txt") +
         "*/\n" +
         css +
         "</style>",

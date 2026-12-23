@@ -1,6 +1,8 @@
 // Preserve the individual compositions at both email widths, without media queries.
 import { inkOn } from "./appearance.js";
-import { greeting } from "./designs.js";
+import { artScenes, backdrops, greeting } from "./designs.js";
+import { artLayout } from "./art.js";
+import { posterLayout } from "./posters.js";
 
 export function collectionLayout(p, parts) {
   const {
@@ -20,6 +22,8 @@ export function collectionLayout(p, parts) {
     picture,
     contacts,
     stacked,
+    phones,
+    locations,
     creds,
     table,
     tr,
@@ -50,6 +54,8 @@ export function collectionLayout(p, parts) {
           (b ? td(b, "vertical-align:middle;" + styB, attrB) : ""),
       ),
     );
+  if (artScenes[p.template]) return artLayout(p, parts, duo);
+  if (backdrops[p.template]) return posterLayout(p, parts, duo);
   const block = (content, style) =>
     '<div style="' + style + '">' + content + "</div>";
   const tag = (text, style) =>
@@ -67,7 +73,273 @@ export function collectionLayout(p, parts) {
     inside,
     padding,
   });
+  const right = "text-align:right;";
+  const split = (left, rightSide, edge = "") =>
+    left && rightSide
+      ? small
+        ? table(row(left, "padding-bottom:14px;") + row(rightSide, edge))
+        : duo(
+            left,
+            rightSide,
+            "padding-right:18px;",
+            "padding-left:18px;" + edge,
+            'width="51%"',
+          )
+      : left || rightSide;
+  const vertical = (color, stroke = "solid") =>
+    small
+      ? "padding-top:12px;border-top:1px " + stroke + " " + color + ";"
+      : "border-left:1px " + stroke + " " + color + ";";
+  const sender = () =>
+    table(
+      row(role, label + "color:" + accentText + ";padding-bottom:4px;") +
+        row(name) +
+        row(position, detail + "padding-top:4px;"),
+    );
+  const companyLine = (color) =>
+    !company && !ids.length
+      ? ""
+      : duo(
+          company,
+          ids.join(" &nbsp;·&nbsp; "),
+          label + "text-transform:uppercase;color:" + color + ";",
+          right + mono + "color:" + color + ";",
+        );
   switch (p.template) {
+    case 13: {
+      // Convoy keeps the fleet credentials on a high-contrast bottom strip.
+      const mark = picture(small ? 69 : 82);
+      const identity = duo(
+        mark,
+        sender(),
+        "padding-right:16px;",
+        "",
+        'width="1%"',
+      );
+      const fleet = small
+        ? [company, ids.join(" · ")].filter(Boolean).join("<br>")
+        : companyLine(ink);
+      return standard(
+        table(
+          row(split(identity, stacked, vertical(rule)), inset) +
+            row(
+              fleet,
+              band +
+                mono +
+                centered +
+                "padding:11px " +
+                pad +
+                "px;" +
+                (button
+                  ? ""
+                  : "border-radius:0 0 " + radius + "px " + radius + "px;"),
+            ),
+        ),
+      );
+    }
+    case 14: {
+      // Folio uses a letterpress masthead and a double rule.
+      const mast = small
+        ? tag(
+            company,
+            label + "text-transform:uppercase;color:" + accentText + ";",
+          )
+        : companyLine(accentText);
+      const identity = duo(
+        table(row(name) + row(title(), detail + "padding-top:6px;")),
+        picture(small ? 58 : 74),
+        "",
+        "padding-left:14px;",
+        "",
+        'width="1%"',
+      );
+      return standard(
+        table(
+          row(
+            mast,
+            "padding-bottom:10px;border-bottom:3px double " + ac + ";",
+          ) +
+            row(identity, "padding:14px 0;") +
+            row(contacts, line + "padding-top:10px;") +
+            (small
+              ? row(
+                  ids.join(" · "),
+                  mono + "color:" + muted + ";padding-top:10px;",
+                )
+              : ""),
+        ),
+        small ? "17px" : "19px 27px",
+      );
+    }
+    case 15: {
+      // Relay places a shared seal between the identity and contact details.
+      const mark = picture(small ? 68 : 86);
+      const seal = mark
+        ? block(
+            mark,
+            "border-radius:50%;border:2px solid " + ac + ";padding:5px;",
+          )
+        : "";
+      const info = table(
+        row(sender()) +
+          row(company, foot + "color:" + accentText + ";padding-top:12px;") +
+          row(ids.join(" · "), mono + "font-size:11px;color:" + muted + ";"),
+      );
+      return standard(
+        small
+          ? table(
+              row(
+                duo(seal, sender(), "padding-right:15px;", "", 'width="1%"'),
+              ) +
+                row(stacked, "padding:13px 0;") +
+                credentials(),
+            )
+          : duo(
+              duo(info, seal, right, "padding-left:20px;", "", 'width="1%"'),
+              stacked,
+              "",
+              "padding-left:22px;",
+              'width="52%"',
+            ),
+        small ? "18px" : "23px",
+      );
+    }
+    case 16: {
+      // Airmail pairs a perforated stamp with a two-colour postal edge.
+      const mark = picture(small ? 54 : 64);
+      const seal = mark
+        ? block(mark, "padding:5px;border:2px dotted " + muted + ";")
+        : "";
+      const address = table(
+        row(
+          company,
+          label + "color:" + accentText + ";text-transform:uppercase;",
+        ) +
+          row(
+            ids.join(small ? "<br>" : " · "),
+            mono + "padding-top:4px;color:" + muted + ";",
+          ),
+      );
+      const postmark = duo(
+        address,
+        seal,
+        "",
+        "padding-left:10px;",
+        "",
+        'width="1%"',
+      );
+      const intro = table(
+        row(name) + row(title(), detail + "padding-top:5px;"),
+      );
+      const content = small
+        ? table(
+            row(postmark) +
+              row(intro, "padding:12px 0;") +
+              row(stacked, line + "padding-top:9px;"),
+          )
+        : split(
+            table(row(intro) + row(postmark, "padding-top:17px;")),
+            stacked,
+            vertical(muted, "dashed"),
+          );
+      const edge =
+        "font-size:1px;line-height:1px;border-top:7px dashed " +
+        ac +
+        ";background-color:" +
+        txt +
+        ";";
+      return standard(
+        table(row("&nbsp;", edge + headerRadius) + row(content, inset)),
+      );
+    }
+    case 17: {
+      // Frequency draws the radio signal with small inline borders.
+      const bars = [6, 15, 25, 12, 33, 19, 9, 15, 6]
+        .map(
+          (height) =>
+            '<span style="vertical-align:middle;border-left:4px solid;display:inline-block;margin-left:4px;height:' +
+            height +
+            'px"></span>',
+        )
+        .join("");
+      const signal =
+        '<span aria-hidden="true" style="white-space:nowrap;color:' +
+        ac +
+        ';">' +
+        bars +
+        "</span>";
+      const header = duo(
+        table(row(name) + row(title(), detail + "padding-top:3px;")),
+        signal,
+        "",
+        right,
+        "",
+        'width="1%"',
+      );
+      const mark = picture(small ? 54 : 76);
+      return standard(
+        table(
+          row(header, "padding-bottom:14px;") +
+            row(
+              small
+                ? stacked
+                : duo(
+                    contacts,
+                    mark,
+                    "",
+                    "padding-left:12px;",
+                    "",
+                    'width="1%"',
+                  ),
+              line + "padding:11px 0;",
+            ) +
+            (small
+              ? row(
+                  duo(mark, creds(), "padding-right:12px;", foot, 'width="1%"'),
+                  line + "padding-top:10px;",
+                )
+              : credentials()),
+        ),
+        pad + "px",
+      );
+    }
+    case 18: {
+      // Manifest keeps the phone column separate from email and address.
+      const border = "1px solid " + ac + ";";
+      const identity = table(
+        row(name) + row(title(), detail + "padding-top:3px;"),
+      );
+      const header = duo(
+        picture(small ? 56 : 64),
+        identity,
+        centered + "padding:12px 16px;border-right:" + border,
+        "padding:14px 16px;",
+        'width="1%"',
+      );
+      const cell = "padding:9px 15px;";
+      const grid =
+        small || !phones || !locations
+          ? row(stacked, cell + "border-top:" + border)
+          : row(
+              duo(
+                phones,
+                locations,
+                cell + "border-right:" + border,
+                cell,
+                'width="45%"',
+              ),
+              "border-top:" + border,
+            );
+      return standard(
+        table(
+          row(companyLine(ink), band + headerRadius + "padding:10px 15px;") +
+            row(header) +
+            grid,
+          "border:1px solid " + ac + ";border-radius:" + radius + "px;",
+        ),
+        small ? "9px" : "13px",
+      );
+    }
     case 11: {
       // A cream holiday card with an evergreen ribbon and a wreath seal.
       const message = esc(greeting(p).trim());

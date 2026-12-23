@@ -90,6 +90,26 @@
           </section>
         </div>
         <div id="style" hidden>
+          <section id="posterFields" hidden>
+            <div class="line">
+              <h2>Arka plan görseli</h2>
+              <a class="link" id="savePoster" download>JPG indir</a>
+            </div>
+            <label class="opt"
+              ><input type="checkbox" id="originalPoster" />İlk görseli
+              kullan</label
+            >
+            <label
+              >Görsel bağlantısı
+              <input
+                id="posterUrl"
+                type="url"
+                maxlength="1200"
+                placeholder="Drive paylaşım linki veya HTTPS adresi"
+              />
+            </label>
+            <div class="hint" id="posterError" role="alert"></div>
+          </section>
           <section id="holidayFields" hidden>
             <div class="line">
               <h2><label for="greeting">Kutlama mesajı</label></h2>
@@ -125,7 +145,14 @@
             <div class="hint" id="contrast"></div>
           </section>
           <section>
-            <h2 id="contactTitle">İletişim ikonları</h2>
+            <div class="line">
+              <h2 id="contactTitle">İletişim ikonları</h2>
+              <button class="link" id="editIconLinks" hidden>Bağlantılar</button>
+            </div>
+            <div class="choices" id="iconGroups" role="group" aria-label="İkon grubu">
+              <button data-group="png">PNG setleri</button>
+              <button data-group="basic">Temel</button>
+            </div>
             <div
               id="contactStyles"
               role="group"
@@ -205,10 +232,36 @@
         </div>
         <div id="gif" hidden>
           <section>
+            <div
+              class="choices"
+              id="vehicles"
+              role="group"
+              aria-label="GIF aracı"
+            >
+              <button data-vehicle="truck"><i data-icon="truck"></i>Tır</button>
+              <button data-vehicle="sprinter">
+                <i data-icon="sprinter"></i>Sprinter
+              </button>
+            </div>
+            <p class="hint" id="artVehicleHint" hidden>
+              Bu seçim Sanat şablonlarının GIF’lerine uygulanır.
+            </p>
             <div class="line">
               <h2>Logo GIF’leri</h2>
               <button id="staticLogo" class="link">Sabit logo</button>
             </div>
+            <div
+              id="logoSeries"
+              class="choices"
+              role="group"
+              aria-label="Logo serisi"
+            >
+              <button data-series="vehicle">Çerçeveli</button>
+              <button data-series="original">Orijinal logo</button>
+            </div>
+            <p id="originalNote" class="hint" hidden>
+              Bu seride araç seçimi yalnızca şeridi değiştirir.
+            </p>
             <div id="animatedLogos"></div>
             <div id="logoGifFields" hidden>
               <a id="saveLogo" class="secondary" download
@@ -229,6 +282,9 @@
               <h2>Hareketli şerit</h2>
               <button id="clearScene" class="link">Kaldır</button>
             </div>
+            <button id="defaultScene" class="link" hidden>
+              Şablonun çizimine dön
+            </button>
             <div id="scenes"></div>
             <div id="sceneFields" hidden>
               <div class="choices" id="positions"></div>
@@ -299,6 +355,15 @@
             >
           </div>
           <div id="sizeHint" hidden></div>
+          <div id="iconNotice" hidden>
+            <span id="iconMessage"></span>
+            <button class="link" id="addIconLinks">İkon bağlantılarını ekle</button>
+          </div>
+          <div id="posterNotice" hidden>
+            <span id="posterMessage"></span>
+            <button class="link" id="getPoster">PNG olarak indir</button>
+            <button class="link" id="linkPoster">Görsel bağlantısı ekle</button>
+          </div>
           <div id="gifNotice" hidden>
             <span id="gifMessage"></span>
             <button class="link" id="getLogo">Logo GIF’ini indir</button>
@@ -330,7 +395,8 @@
             <button aria-pressed="true">Tümü</button
             ><button aria-pressed="false">Açık</button
             ><button aria-pressed="false">Koyu</button
-            ><button aria-pressed="false">Yeni</button>
+            ><button aria-pressed="false">Yeni</button
+            ><button aria-pressed="false">Sanat</button>
           </div>
         </div>
         <div id="gallery"></div>
