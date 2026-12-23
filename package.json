@@ -1,0 +1,23 @@
+{
+  "name": "ufleet-signature",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/build-team.js",
+    "build:team": "node scripts/build-team.js",
+    "preview": "vite preview",
+    "test": "node --test",
+    "format": "prettier --write src scripts tests index.html vite.config.js package.json",
+    "check": "prettier --check src scripts tests index.html vite.config.js package.json && npm test && npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "prettier": "^3.5.3",
+    "vite": "^6.4.6"
+  }
+}
