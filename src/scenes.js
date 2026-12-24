@@ -1,5 +1,8 @@
 import { assets } from "./assets.js";
 import { artCollection, artScenes, backdrops, holidays } from "./designs.js";
+import { imageURL } from "./urls.js";
+
+export { imageURL, safeURL } from "./urls.js";
 
 export const scenes = {
   village: "Noel köyü",
@@ -90,30 +93,6 @@ export function localLogo(p) {
   return Object.hasOwn(logoGifs, logoKey(p)) && !hostedLogo(p);
 }
 
-export function safeURL(s) {
-  try {
-    const u = new URL(s);
-    return u.protocol === "https:" && !u.username && !u.password ? u.href : "";
-  } catch {
-    return "";
-  }
-}
-
-// A Drive share link serves an HTML viewer. Only rewrite image fields, never
-// ordinary links such as a call-to-action pointing to a Drive document.
-export function imageURL(value) {
-  const url = safeURL(value);
-  if (!url) return "";
-  const { origin, pathname, searchParams } = new URL(url);
-  if (origin !== "https://drive.google.com") return url;
-  const id =
-    /^\/file\/(?:u\/\d+\/)?d\/([\w-]+)(?:\/view)?\/?$/.exec(pathname)?.[1] ??
-    (["/open", "/uc"].includes(pathname) ? searchParams.get("id") : "");
-  return id && /^[\w-]+$/.test(id)
-    ? "https://lh3.googleusercontent.com/d/" + id + "=s0"
-    : "";
-}
-
 export function sceneURL(p, local = false) {
   const scene = sceneKey(p);
   if (scene !== "custom" && !Object.hasOwn(scenes, scene)) return "";
@@ -135,8 +114,7 @@ export function backdropKey(p) {
 export function backdropURL(p, local = false) {
   const key = backdropKey(p);
   if (!key) return "";
-  return (
-    imageURL(p.backdropUrls?.[key]) ||
-    (local ? assets[key][0] : imageURL(assets[key][1]))
-  );
+  const custom = p.backdropUrls?.[key];
+  if (custom) return imageURL(custom);
+  return local ? assets[key][0] : assets[key][1];
 }

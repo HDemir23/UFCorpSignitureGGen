@@ -29,18 +29,22 @@ Terminaldeki yerel adresi aç. Vite varsayılan olarak http://localhost:5173 adr
 - `src/personal.js` Kelly Grant'in başlangıç profilini içerir. Kaynakları herkese açık bir repoya göndermeden önce kişisel alanları kaldırabilirsin. Başlangıç profilini boş bırakmak için `export const personal = {};` yeterli.
 - `src/designs.js` şablon adlarını ve renklerini içerir. Kaydedilmiş profiller şablonları sıra numarasıyla bulur. Yeni şablonu sona ekle.
 - `src/signatures.js` e-postaya giden tabloları ve satır içi stilleri üretir. İlk altı şablon mobilde ortak bir düzen kullanır. `src/collection.js` yeni şablonların masaüstü ve mobil düzenlerini, `src/appearance.js` renk ve yazı tercihlerini içerir.
-- `src/assets.js` her görsel için yerel dosya ile herkese açık HTTPS adresini eşleştirir. Önizleme public/ altından yüklenir. Kopyalanan imzada harici görsellerin yüklenmesi için internet gerekir.
+- `src/assets.js` yerel dosyaları [paylaşılan Drive klasöründeki](https://drive.google.com/drive/folders/1swiUzo6lcZXxks8ZhCi0u97rCHyTGvLe?usp=sharing) dosya kimlikleriyle eşleştirir. `src/urls.js` bu kimlikleri ve kullanıcının girdiği Drive dosya bağlantılarını doğrudan görsel adresine çevirir.
 - `index.html`, `src/studio.js`, `src/studio.css` ve `src/icons.js` düzenleyicinin arayüzünü oluşturur.
 - `scripts/team.js` bağımsız ekip dosyasına fontları ve görselleri gömer. Kişisel modülü boş bir modülle değiştirir. Vite geliştirme sunucusu bu dosyayı indirme sırasında üretir.
 - `tests/signatures.test.js` Node'un yerleşik test aracını kullanır.
 
 ## Gmail ve ekip kullanımı
 
+Hazır logolar, GIF’ler, iletişim ikonları ve arka planlar için bağlantı girmen gerekmez. Stüdyoda **Kısa sürüm** kapalıyken **İmzayı kopyala** düğmesine bas. [Gmail ayarlarında](https://mail.google.com/mail/u/0/#settings/general) **Genel → İmza** alanına yapıştır ve sayfanın altında **Değişiklikleri kaydet** düğmesine bas. Daha önce kaydettiğin imzayı güncellemek için eski içeriği yeni kopyayla değiştir.
+
+Stüdyo hazır görselleri yerel dosyalardan gösterir. Kopyalanan imza ve indirilen imza HTML’i görselleri internetten yükler. Profildeki özel bağlantılar önceliklidir. Hazır görsele dönmek için ilgili bağlantı alanını temizle.
+
 [16 yeni imzayı galeride aç](output/road-editions.html) veya [Sprinter paketini indir](output/United-Fleet-Sprinter-Art.zip). ZIP’i açtıktan sonra `United-Fleet.html` dosyasında imzaları önizleyebilirsin. `Posters` klasöründe dört yüksek çözünürlüklü arka plan, `Motion` klasöründe altı GIF ve sabit kareleri var.
 
 **Sanat** filtresi [dört Sprinter arka planını](output/playwright/sprinter-series.png) ve [altı hareketli kartpostalı](output/playwright/moving-postcards.png) gösterir. **Yeni** filtresinde bu on tasarımın yanı sıra [Convoy, Folio, Relay, Airmail, Frequency ve Manifest](output/playwright/fleet-collection.png) ile önceki koleksiyonlar bulunur. Yeni profiller Apex ile açılır.
 
-**Blacktop, Red Rock, Cloud Nine ve Afterburn** şablonlarında **Tasarım → Arka plan görseli** bölümünden JPG’yi indirip herkese açık bağlantısını girebilirsin. **İlk görseli kullan** önceki çizimi açar. Bağlantılar her sürüm için ayrı kaydedilir. **HTML indir** yerel arka planı dosyaya gömer. Bağlantı eklenmemişse Gmail’e kopyalanan imzada düz renk görünür. Posta uygulaması arka planı kaldırırsa **PNG olarak indir** ile imzanın sabit görselini alabilirsin. PNG’de bağlantılar ve animasyonlar çalışmaz.
+**Blacktop, Red Rock, Cloud Nine ve Afterburn** şablonlarında **Tasarım → Arka plan görseli** bölümünden JPG’yi indirebilir veya kendi görselinin bağlantısını girebilirsin. **İlk görseli kullan** önceki çizimi açar. Her iki sürümün de hazır bağlantısı vardır. Posta uygulaması arka planı kaldırırsa **PNG olarak indir** ile imzanın sabit görselini alabilirsin. PNG’de bağlantılar ve animasyonlar çalışmaz.
 
 **Nightwave, High Noon, Ukiyo, Pop Express, Pacific Club ve Northbound** kendi hareketli şeritleriyle açılır. **GIF** sekmesinde şeridi değiştirebilir, kaldırabilir veya **Şablonun çizimine dön** ile geri getirebilirsin. Her kartın seçimi ayrı tutulur.
 
@@ -57,13 +61,11 @@ Terminaldeki yerel adresi aç. Vite varsayılan olarak http://localhost:5173 adr
 
 **GIF → Çerçeveli** bölümündeki yeni logoları [yan yana önizleyebilir](output/United-Fleet-Logos.gif) veya [GIF ve PNG paketini indirebilirsin](output/United-Fleet-Logos.zip). Altın defne, Otoyol, Kutup ışıkları, Pusula, Damalı bayrak ve Şehir silüeti için hem Tır hem Sprinter sürümü var. Pakette her logo için 100 × 100 piksel hareketli GIF ve 600 × 600 piksel şeffaf arka planlı PNG bulunur.
 
-Stüdyo hazır animasyonları yerel dosyalardan gösterir. İlk altı Tır şeridi ile Noel çelengi, Altın yıldız ve Mavi ritim adlı Tır logolarının Drive bağlantıları hazırdır. Yeni Neon otoyol, Dalgalar ve Pop art şeritlerini, yeni logoları ve Sprinter GIF’lerini imzayla birlikte kopyalamak için herkese açık görsel bağlantılarını ekle. Dilersen GIF’i indirip Gmail’de **Resim ekle → Yükle** ile imzana ekleyebilirsin.
-
 Noel Postası ve Yeni Yıl şablonlarında **Tasarım** sekmesinden kutlama metnini düzenleyebilir veya silerek gizleyebilirsin. Şablonun kendi logosuna dönmek için **Şablona göre** seçeneğini kullan.
 
 **Kendi GIF’ini kullanmak için** doğrudan HTTPS adresini veya Google Drive dosya bağlantısını **GIF bağlantısı** ya da **Logo GIF bağlantısı** alanına yapıştır. Drive'da dosyanın paylaşım ayarını **Bağlantıya sahip herkes → Görüntüleyici** yap. Uygulama dosya bağlantısını görsel adresine çevirir. Her animasyonun bağlantısı ayrı kaydedilir. Alanı temizleyerek hazır adrese dönebilirsin. Dosyayı silmek veya erişimi kısıtlamak, gönderilmiş imzalardaki görselin yüklenmesini engelleyebilir.
 
-Ekibin hazır görsel bağlantıları `src/assets.js` içindeki her dosya çiftinin ikinci değeridir. Bu adresleri güncellediğinde uygulamayı yeniden derle. Bağlantısı olmayan yerel animasyonlar indirilen HTML dosyasına gömülür. Gmail'e kopyalarken bağlantısı olmayan şerit atlanır ve bağlantısı olmayan hareketli logo yerine sabit logo kullanılır.
+Drive’da bir görseli yeni bir dosyayla değiştirirsen `src/assets.js` içindeki dosya kimliğini güncelle. Görselin bağlantısını oturum açmadan kontrol et. Ardından `npm run build` ile uygulamayı ve ekip dosyasını yeniden oluştur. Eski imzalardaki bağlantılar güncellenene kadar önceki dosyaları erişime açık tut.
 
 [Gmail imzaları için 10.000 karakter sınırı](https://support.google.com/mail/answer/8395?hl=tr) görselleri de kapsar. [Google görsel boyutları için en fazla 1.000 × 100 piksel belirtiyor](https://support.google.com/mail/answer/11468381?hl=tr). Sayaç kopyalanacak HTML uzunluğunu ölçer. Yapıştırırken eklenen biçimlendirme sonucu değiştirebilir. Gmail’e aktarırken GIF gömülü HTML dosyasından kopyalamak yerine stüdyodaki kopyalama düğmesini kullan. İmza uzun gelirse **Kısa sürüm** ile resimleri ve tabloları kaldırıp iletişim bağlantılarını koruyabilirsin.
 

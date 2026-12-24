@@ -1,4 +1,10 @@
-import { contactMark, contactSets, contactSet, isImageSet, localIcons } from "./contact-icons.js";
+import {
+  contactMark,
+  contactSets,
+  contactSet,
+  isImageSet,
+  localIcons,
+} from "./contact-icons.js";
 import { contactFields, iconKey, pngSets } from "./icon-sets.js";
 import { icon } from "./icons.js";
 import { assets } from "./assets.js";
@@ -274,10 +280,10 @@ function logoOptions(series) {
     $("saveLogo").href = assets[key][0];
     $("saveLogo").download = "United-Fleet-" + key + ".gif";
     $("logoGifUrl").value = p.logoGifUrls?.[key] || "";
-    $("logoGifUrl").placeholder = gifPlaceholder(key);
+    $("logoGifUrl").placeholder = imagePlaceholder(key);
   }
 }
-function gifPlaceholder(key) {
+function imagePlaceholder(key) {
   const link = assets[key]?.[1];
   if (!link) return "Drive paylaşım linki veya HTTPS adresi";
   return link.startsWith("https://lh3.googleusercontent.com/d/")
@@ -330,7 +336,7 @@ function sceneOptions() {
   $("clearScene").hidden = key === "none";
   $("localGuide").hidden = !builtin;
   $("bannerUrl").value = p.bannerUrls?.[key] || "";
-  $("bannerUrl").placeholder = gifPlaceholder(key);
+  $("bannerUrl").placeholder = imagePlaceholder(key);
   if (builtin) {
     $("saveScene").href = assets[key][0];
     $("saveScene").download = key + ".gif";
@@ -396,7 +402,8 @@ function showIconGroup(group) {
     pressed(button, button.dataset.group === group);
   for (const button of $("contactStyles").children) {
     const set = button.dataset.set;
-    button.hidden = !["auto", "plain"].includes(set) &&
+    button.hidden =
+      !["auto", "plain"].includes(set) &&
       Object.hasOwn(pngSets, set) !== (group === "png");
   }
 }
@@ -414,7 +421,13 @@ function renderContactSets() {
           '">' +
           Object.keys(contactFields)
             .map((field) =>
-              contactMark(key, field, theme, assets[iconKey(key, field)]?.[0], p.template),
+              contactMark(
+                key,
+                field,
+                theme,
+                assets[iconKey(key, field)]?.[0],
+                p.template,
+              ),
             )
             .join("") +
           "</span>";
@@ -431,8 +444,10 @@ function renderContactSets() {
     })
     .join("");
   showIconGroup(
-    Object.hasOwn(pngSets, p.contactStyle) || ["auto", "plain"].includes(p.contactStyle)
-      ? "png" : "basic",
+    Object.hasOwn(pngSets, p.contactStyle) ||
+      ["auto", "plain"].includes(p.contactStyle)
+      ? "png"
+      : "basic",
   );
 }
 $("contactStyles").onclick = (event) => {
@@ -446,18 +461,20 @@ $("contactStyles").onclick = (event) => {
 };
 $("editIconLinks").onclick = $("addIconLinks").onclick = () => {
   const set = contactSet(p);
-  const rows = Object.entries(contactFields).map(([field, label]) => {
-    const key = iconKey(set, field);
-    const name = key + ".png";
-    return `<div><div class="line">
+  const rows = Object.entries(contactFields)
+    .map(([field, label]) => {
+      const key = iconKey(set, field);
+      const name = key + ".png";
+      return `<div><div class="line">
       <label for="url-${field}"><img alt="" src="${assets[key][0]}" width="23" height="23">${label}</label>
       <a class="link" href="${assets[key][0]}" download="${name}" aria-label="${name} indir">${icon("download", 14)}${name}</a>
-      </div><input id="url-${field}" data-key="${key}" type="url" maxlength="1200" placeholder="${gifPlaceholder(key)}" value="${esc(p.iconUrls?.[key])}">
+      </div><input id="url-${field}" data-key="${key}" type="url" maxlength="1200" placeholder="${imagePlaceholder(key)}" value="${esc(p.iconUrls?.[key])}">
       </div>`;
-  }).join("");
+    })
+    .join("");
   modal(
     contactSets[set] + " · İkon bağlantıları",
-    `<p>Drive’da her PNG’yi bağlantıya sahip herkesin görebileceği şekilde paylaş. Her dosyanın bağlantısını kendi alanına yapıştır.</p>
+    `<p>İkonlar Gmail’e kopyalanmaya hazır. Kendi ikonunu kullanmak için herkese açık bir Drive dosya bağlantısı veya HTTPS görsel adresi gir. Hazır ikona dönmek için alanı temizle.</p>
     <form id="iconLinks" class="fields" novalidate>${rows}
       <div class="hint" id="iconError" role="alert"></div>
       <button class="primary">Bağlantıları kaydet</button>
@@ -469,7 +486,8 @@ $("editIconLinks").onclick = $("addIconLinks").onclick = () => {
     for (const input of e.currentTarget.querySelectorAll("input")) {
       const url = input.value.trim();
       if (url && !imageURL(url)) {
-        $("iconError").textContent = "Drive dosya bağlantısı veya HTTPS görsel adresi gir. Klasör bağlantıları kullanılamaz.";
+        $("iconError").textContent =
+          "Drive dosya bağlantısı veya HTTPS görsel adresi gir. Klasör bağlantıları kullanılamaz.";
         input.setAttribute("aria-invalid", "true");
         input.setAttribute("aria-describedby", "iconError");
         input.focus();
@@ -493,6 +511,7 @@ function options(series) {
   if (poster) {
     $("originalPoster").checked = poster === backdrops[p.template];
     $("posterUrl").value = p.backdropUrls?.[poster] || "";
+    $("posterUrl").placeholder = imagePlaceholder(poster);
     $("savePoster").href = assets[poster][0];
     $("savePoster").download = "United-Fleet-" + poster + ".jpg";
   }
@@ -826,7 +845,8 @@ function refresh() {
   const missing = localIcons(p);
   $("iconNotice").hidden = compact || !missing.length;
   $("iconMessage").textContent =
-    "Gmail’e kopyalarken bağlantısı eksik " + missing.length +
+    "Gmail’e kopyalarken bağlantısı eksik " +
+    missing.length +
     " ikonun yerine klasik simge kullanılır.";
   const poster = backdropKey(p);
   const linkedPoster = backdropURL(p);

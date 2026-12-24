@@ -1,5 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { sep } from "node:path";
 import { assets } from "../src/assets.js";
+import { contactFields, iconKey, pngSets } from "../src/icon-sets.js";
+import { localIcons } from "../src/contact-icons.js";
 import {
   scenes,
   sceneKey,
@@ -113,11 +116,35 @@ test("HTML escaping and logo validation", () => {
     /&lt;script&gt;&amp;/,
   );
 });
-test("team HTML embeds preview assets and excludes personal fields", async () => {
+test("Each bundled image has its own direct Drive link", () => {
+  const files = readdirSync("public", { recursive: true })
+    .filter((file) => /\.(gif|jpg|png)$/i.test(file))
+    .map((file) => file.split(sep).join("/"));
+  const pairs = Object.values(assets);
+  assert.deepEqual(pairs.map(([file]) => file).sort(), files.sort());
+  assert.equal(new Set(pairs.map(([, url]) => url)).size, files.length);
+  for (const [file, url] of pairs) {
+    assert.match(
+      url,
+      /^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+=s0$/,
+      file,
+    );
+    assert.equal(imageURL(url), url, file);
+  }
+});
+
+test("team HTML embeds preview assets, keeps mail URLs and excludes personal fields", async () => {
   const doc = await standalone();
   assert.ok(doc.includes("data:image/gif;base64,"));
   assert.ok(doc.includes("data:image/jpeg;base64,"));
   assert.ok(!doc.includes("/src/"));
+  const linked = new Set(
+    doc.match(/https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+=s0/g),
+  );
+  assert.deepEqual(
+    linked,
+    new Set(Object.values(assets).map(([, url]) => url)),
+  );
   for (const v of [personal.email, personal.direct, personal.name].filter(
     Boolean,
   ))
@@ -237,36 +264,9 @@ test("Bundled strips preview offline and only hosted links enter Gmail HTML", ()
   }
 });
 
-test("All strips and animated logos can be copied together with public links", () => {
+test("All strips and animated logos export together without manual links", () => {
   const banners = Object.keys(scenes);
   const logos = Object.keys(logoGifs);
-  for (const key of [
-    "holly",
-    "orbit",
-    "pulse",
-    "village",
-    "fireworks",
-    "pacific",
-    "mesa",
-    "chicago",
-    "alpine",
-  ])
-    assert.ok(assets[key][1]);
-  const bannerUrls = Object.fromEntries(
-    banners
-      .filter((key) => !assets[key][1])
-      .map((key) => [key, "https://example.org/" + key + ".gif"]),
-  );
-  const logoGifUrls = Object.fromEntries(
-    logos
-      .filter((key) => !assets[key][1])
-      .map((key) => [key, "https://example.org/" + key + ".gif"]),
-  );
-  const urls = [...banners, ...logos].map(
-    (key) => logoGifUrls[key] || bannerUrls[key] || assets[key][1],
-  );
-  assert.equal(new Set(urls).size, urls.length);
-  for (const url of urls) assert.ok(url && imageURL(url) === url);
   for (const mobile of [false, true]) {
     for (const banner of banners) {
       for (const logo of logos) {
@@ -278,18 +278,14 @@ test("All strips and animated logos can be copied together with public links", (
           logo,
           contactStyle: "outline",
         };
-        const linked = { ...profile, logoGifUrls, bannerUrls };
-        assert.equal(localScene(linked), false);
-        assert.equal(localLogo(linked), false);
-        const html = signature(linked);
+        assert.equal(localScene(profile), false);
+        assert.equal(localLogo(profile), false);
+        const html = signature(profile);
         assert.deepEqual(
           [...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map(
             (match) => match[1],
           ),
-          [
-            logoGifUrls[logo] || assets[logo][1],
-            bannerUrls[banner] || assets[banner][1],
-          ],
+          [assets[logo][1], assets[banner][1]],
         );
         assert.doesNotMatch(
           html,
@@ -299,8 +295,6 @@ test("All strips and animated logos can be copied together with public links", (
         const preview = signature(profile, true);
         assert.ok(preview.includes('src="' + assets[logo][0] + '"'));
         assert.ok(preview.includes('src="' + assets[banner][0] + '"'));
-        if (logoGifUrls[logo])
-          assert.ok(signature(linked, true).includes(logoGifUrls[logo]));
       }
     }
   }
@@ -475,6 +469,25 @@ test("Short format keeps links, names, credentials and greetings without images"
   }
 });
 
+test("Every PNG icon set exports the four matching images on desktop and mobile", () => {
+  for (const contactStyle of ["icons", ...Object.keys(pngSets)]) {
+    for (const mobile of [false, true]) {
+      const profile = { ...example, contactStyle, mobile, logo: "none" };
+      assert.deepEqual(localIcons(profile), []);
+      const images = Object.keys(contactFields).map(
+        (field) => assets[iconKey(contactStyle, field)],
+      );
+      for (const local of [true, false]) {
+        const html = signature(profile, local);
+        assert.deepEqual(
+          [...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map((m) => m[1]),
+          images.map((pair) => pair[local ? 0 : 1]),
+        );
+      }
+    }
+  }
+});
+
 test("Each contact set applies to all four links together and survives mobile export", () => {
   const marks = {
     symbols: ["☎", "✆", "✉", "⌖"],
@@ -585,11 +598,10 @@ test("Sprinter strips and logos animate locally and never reuse truck links", ()
       assert.ok(still.includes("sprinter-" + logo + "-still.png"));
       const gmail = signature(profile);
       assert.doesNotMatch(gmail, /truck-|src="(?!https:)|blob:|data:image/);
-      if (localScene(profile)) {
-        assert.doesNotMatch(gmail, /<img alt="" src="[^"]+" width="670"/);
-        if (assets[banner][1]) assert.ok(!gmail.includes(assets[banner][1]));
+      for (const key of [banner, logo]) {
+        assert.ok(gmail.includes(assets["sprinter-" + key][1]));
+        assert.ok(!gmail.includes(assets[key][1]));
       }
-      if (localLogo(profile)) assert.ok(gmail.includes(assets.official[1]));
     }
 });
 
@@ -664,7 +676,7 @@ test("Illustrations follow the vehicle and can be suppressed and restored per te
           assets[key + "Still"][0],
         ),
       );
-      assert.ok(!signature(p).includes('src="' + assets[key][0] + '"'));
+      assert.ok(signature(p).includes('src="' + assets[key][1] + '"'));
       const linked = {
         ...p,
         bannerUrls: { [key]: "https://example.org/scene.gif" },
@@ -692,6 +704,9 @@ test("Posters preserve names and links when mail hides images, and only use safe
       backdropUrls: { [key]: "https://example.org/van.jpg" },
     };
     assert.equal(backdropURL(previous, true), assets[original][0]);
+    assert.ok(
+      signature(previous).includes('background="' + assets[original][1] + '"'),
+    );
     assert.doesNotMatch(signature(previous), /van\.jpg/);
     assert.equal(
       readFileSync("public/" + assets[key][0]).readUInt16BE(),
@@ -700,7 +715,8 @@ test("Posters preserve names and links when mail hides images, and only use safe
     assert.ok(
       signature(p, true).includes('background="' + assets[key][0] + '"'),
     );
-    assert.doesNotMatch(signature(p), / background=|blob:|data:image/);
+    assert.ok(signature(p).includes('background="' + assets[key][1] + '"'));
+    assert.doesNotMatch(signature(p), /blob:|data:image/);
     const embedded = signature(p, false, false, {
       backdrop: "data:image/jpeg;base64,abcd",
     });

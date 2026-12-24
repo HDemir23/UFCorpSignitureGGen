@@ -1,4 +1,9 @@
-import { contactMark, contactSet, hostedIcon, isImageSet } from "./contact-icons.js";
+import {
+  contactMark,
+  contactSet,
+  hostedIcon,
+  isImageSet,
+} from "./contact-icons.js";
 import { iconKey } from "./icon-sets.js";
 import { assets } from "./assets.js";
 import { backdrops, featured, greeting } from "./designs.js";
@@ -259,7 +264,8 @@ function signature(profile, local = false, thumb = false, media = {}) {
     if (isImageSet(set)) {
       const embedded = media.icons?.[k];
       if (local) iconSrc = src(iconKey(set, k));
-      else if (embedded?.startsWith("data:image/png;base64,")) iconSrc = esc(embedded);
+      else if (embedded?.startsWith("data:image/png;base64,"))
+        iconSrc = esc(embedded);
       else iconSrc = esc(hostedIcon(p, k));
     }
     const image = contactMark(set, k, colors, iconSrc, d);

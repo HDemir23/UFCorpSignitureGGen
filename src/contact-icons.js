@@ -17,7 +17,8 @@ export const contactSets = {
   labels: "Etiket",
 };
 
-export const isImageSet = (set) => set === "icons" || Object.hasOwn(pngSets, set);
+export const isImageSet = (set) =>
+  set === "icons" || Object.hasOwn(pngSets, set);
 
 export function hostedIcon(p, field) {
   const key = iconKey(contactSet(p), field);
@@ -28,7 +29,8 @@ export function hostedIcon(p, field) {
 export function localIcons(p) {
   if (!isImageSet(contactSet(p))) return [];
   return Object.keys(contactFields).filter(
-    (field) => p[field === "mail" ? "email" : field]?.trim() && !hostedIcon(p, field),
+    (field) =>
+      p[field === "mail" ? "email" : field]?.trim() && !hostedIcon(p, field),
   );
 }
 const symbols = { office: "☎︎", direct: "✆︎", mail: "✉︎", address: "⌖" };
@@ -63,7 +65,9 @@ export function contactMark(set, key, theme, src, template) {
     return (
       '<img alt="" src="' +
       src +
-      (set === "icons" ? '" width="17" height="17"' : '" width="19" height="19"') +
+      (set === "icons"
+        ? '" width="17" height="17"'
+        : '" width="19" height="19"') +
       ' style="display:block;border:0">'
     );
   if (isImageSet(set)) set = "symbols";
